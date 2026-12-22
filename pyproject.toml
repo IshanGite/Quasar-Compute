@@ -28,7 +28,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/IshanGite/Quasar-Compute"
-Documentation = "https://shipitandpray.github.io/Quasar-Compute/"
+"Original project" = "https://github.com/ShipItAndPray/orbital-compute"
 Repository = "https://github.com/IshanGite/Quasar-Compute"
 Issues = "https://github.com/IshanGite/Quasar-Compute/issues"
 

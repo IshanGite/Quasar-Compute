@@ -6,7 +6,7 @@ setup(
     description="Simulate and schedule compute jobs across satellite constellations",
     long_description=open("README.md").read(),
     long_description_content_type="text/markdown",
-    author="IshanGite",
+    author="ShipItAndPray (orbital-compute), IshanGite (changes)",
     url="https://github.com/IshanGite/Quasar-Compute",
     packages=find_packages(),
     python_requires=">=3.9",

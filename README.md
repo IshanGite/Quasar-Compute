@@ -1,39 +1,60 @@
-# Quasar-Compute 🛰️
-**Next-Generation Orbital Constellation Simulator**
+# Quasar-Compute
 
-Quasar-Compute is an advanced, physics-driven simulation framework for scheduling and routing compute tasks across Low Earth Orbit (LEO) satellite constellations. It bridges the gap between orbital mechanics, electrochemical battery degradation physics, and distributed systems scheduling.
+A simulator for computing on satellites: orbits, solar power, batteries, heat, job scheduling, radiation, network links and cost.
 
-## 🌟 Key Features
+**This is a modified copy of [orbital-compute](https://github.com/ShipItAndPray/orbital-compute) by ShipItAndPray (MIT licence).** The simulator, its modules, the web pages in `docs/` and almost all of the tests are their work. I renamed the package, changed the battery model, and added a third scheduler.
 
-### 1. Physics-Driven Electrochemical Battery Model
-Unlike standard linear capacity models, Quasar-Compute simulates battery degradation from the ground up:
-- **Non-Linear SEI Growth**: Simulates the Solid-Electrolyte Interphase (SEI) layer growth as a function of $t^{0.5}$, heavily penalizing idle states in high-temperature orbital phases.
-- **Micro-Cycle Extraction via Rainflow Counting**: Precisely tracks Depth of Discharge (DoD) from chaotic compute loads by extracting hysteresis loops in the power draw.
-- **Thermal Penalty Coupling**: Integrates the Arrhenius equation to dynamically calculate damage when heavy compute loads overlap with the sunlit (hot) phase of the orbit.
+## What I changed
 
-### 2. The v3 Thermal & Degradation-Aware Scheduler
-The crown jewel of Quasar-Compute is the `ThermalDegradationScheduler` (`scheduler_v3.py`), which pushes the boundary of orbital resource management:
-- **Hardware Depreciation Costing**: Assigns a real-time health-depreciation cost to every compute job, rejecting tasks that cause irreversible long-term battery damage.
-- **Pre-Cooling Heuristic**: Forces satellites into an active idle state before heavy tasks to maximize thermal headroom and prevent throttling during critical compute phases.
-- **Global Fleet Rebalancing**: Aggressively monitors the State of Health (SoH) of the entire constellation, routing jobs away from aging satellites to artificially extend the constellation's lifespan. 
+| File | Change |
+|---|---|
+| `quasar_compute/power.py` | Battery ageing now combines calendar fade, which grows with the square root of time, and fade from charge cycles. The end-of-life estimate solves both together. |
+| `quasar_compute/scheduler_v3.py` | A scheduler that scores each satellite on battery, temperature and battery health, and idles hot satellites. |
+| `benchmark.py` | Compares the three schedulers on the same jobs, using the battery levels recorded in each run. |
 
-### 3. High-Fidelity Benchmarking Suite
-The included benchmarking framework mathematically projects constellation lifespans across multiple orbital scenarios. It demonstrated that upgrading from greedy (v1) and basic look-ahead (v2) to the degradation-aware **v3 scheduler extends a simulated 8-satellite fleet lifespan from 63.1 to 67.2 years** under identical workloads.
+## Does the new scheduler help?
 
-## 🚀 Getting Started
+In simulation, a little. This is the projected number of years until batteries fall to 80% of their capacity, for nine random job lists:
 
-Quasar-Compute is built entirely in Python. To run the benchmark and see the scheduling heuristics in action:
+| Job list | v1 | v2 | v3 | v3 against v2 |
+|---:|---:|---:|---:|---:|
+| 42 | 31.6 | 33.2 | 33.8 | +1.8% |
+| 1 | 33.6 | 33.5 | 35.3 | +5.3% |
+| 2 | 33.5 | 33.1 | 35.2 | +6.3% |
+| 3 | 34.6 | 32.7 | 35.9 | +9.9% |
+| 4 | 34.2 | 33.9 | 36.4 | +7.4% |
+| 5 | 31.5 | 31.1 | 36.1 | +15.8% |
+| 6 | 31.1 | 30.7 | 34.3 | +11.9% |
+| 7 | 31.0 | 30.4 | 31.7 | +4.3% |
+| 8 | 30.9 | 30.3 | 32.4 | +6.8% |
+
+The average gain over v2 is 7.7%. Run it yourself:
 
 ```bash
-# Ensure numpy and sgp4 are installed
-pip install -r requirements.txt
-
-# Run the benchmark comparing v1, v2, and v3 schedulers
-python benchmark.py
+pip install -e . numpy
+python benchmark.py               # one job list, in detail
+python benchmark.py --workloads   # the table above
 ```
 
-## Architecture Layout
-- `quasar_compute/power.py`: Electrochemical battery models and solar charging limits.
-- `quasar_compute/scheduler_v3.py`: The Thermal & Degradation-aware orbital scheduler.
-- `benchmark.py`: Complete simulation harness and lifespan projection engine.
-- `quasar_compute/orbit.py`: Astrodynamics, eclipse forecasting, and TLE propagation.
+Read these numbers with care:
+
+- They come from a simulation of a few hours, extended to decades. No real battery data was used, so the comparison means more than the years do.
+- The battery constants are simple assumptions, not a fit to a particular cell.
+- The battery-health term is currently the same for every job on a satellite, so it does not change which job is chosen. Temperature and battery level do the work.
+
+## Correction
+
+Earlier versions of this README said the scheduler raised battery life from 63.1 to 67.2 years and that the model used rainflow cycle counting. Neither was right. The benchmark used different wear factors for each scheduler, and no rainflow counting was implemented. Both are fixed, along with a temperature term in v3 that had the wrong sign.
+
+## Run the simulator and tests
+
+```bash
+python run_sim.py
+python -m unittest discover tests
+```
+
+For the full guide to the modules, see the [original project](https://github.com/ShipItAndPray/orbital-compute).
+
+## Licence
+
+MIT, as in the original. See [LICENSE](LICENSE).
