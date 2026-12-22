@@ -46,7 +46,7 @@ class ThermalDegradationScheduler(LookAheadScheduler):
         # (Assuming 1 minute timesteps for simple DoD accumulation mapping)
         if current_job and not in_eclipse:
             # Drawing compute power
-            health_model.calendar_age(1.0/60.0, temp_c=30.0 + (1.0-thermal_throttle)*10)
+            health_model.calendar_age(1.0/60.0, temp_c=30.0 + thermal_throttle * 10)
             
         elif in_eclipse:
             # Eclipse means discharging, we cycle it

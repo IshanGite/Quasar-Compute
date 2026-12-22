@@ -125,35 +125,30 @@ class BatteryAgingModel:
     """Physics-driven battery degradation model.
 
     Based on arXiv:2603.04372 "Unseen Cost of Space Computing" (2026).
-    Models capacity fade using SEI layer growth (t^0.5) and Rainflow counting.
+    Models capacity fade with square-root-of-time calendar aging and a
+    depth-of-discharge power law per cycle. This is not rainflow counting:
+    the caller decides what counts as one cycle.
     """
     initial_capacity_wh: float = 5000.0
     capacity_wh: float = 5000.0
     
-    # Tracking for Rainflow-counting and SEI growth
+    # Running totals
     total_hours_active: float = 0.0
     cycle_count: int = 0
     cumulative_dod: float = 0.0
     
     # Physics parameters
-    sei_growth_factor: float = 0.0015         # Coefficient for t^0.5 fade
+    # 2% fade in the first year at 25 C, the rate the original model used:
+    # 0.02137 * sqrt(8760 h) = 2.0
+    sei_growth_factor: float = 0.02137
     cycle_fade_base_pct: float = 0.003        # Base fade per 100% equivalent cycle
     high_c_rate_penalty: float = 1.5          # Extra degradation at high discharge rates
     
-    # Rainflow history buffer (simplified for prototype)
-    _dod_history: list = field(default_factory=list)
-    _current_dod: float = 0.0
 
     def cycle(self, dod_pct: float, c_rate: float = 0.5, temp_c: float = 25.0):
-        """Record one charge/discharge cycle using pseudo-Rainflow DoD extraction."""
+        """Record one charge/discharge cycle of the given depth."""
         self.cycle_count += 1
         
-        # In a full Rainflow counting algorithm, we would extract hysteresis loops.
-        # For this prototype, we record the DoD peak.
-        self._dod_history.append(dod_pct)
-        if len(self._dod_history) > 100:
-            self._dod_history.pop(0)
-            
         # Non-linear stress: deep DoD cycles cause exponentially more stress than shallow ones
         stress_factor = (dod_pct / 100.0) ** 1.6  # Wöhler curve approximation
         self.cumulative_dod += (dod_pct / 100.0)
@@ -202,20 +197,20 @@ class BatteryAgingModel:
         if remaining_fade <= 0:
             return 0.0
             
-        # Estimate daily fade based on cycles + SEI growth
-        daily_cycle_fade = cycles_per_day * self.cycle_fade_base_pct * ((avg_dod/100.0)**1.6)
-        
-        # Approximate SEI daily fade (derivative of t^0.5)
-        current_days = self.total_hours_active / 24.0
-        if current_days < 1: current_days = 1
-        daily_sei_fade = (self.sei_growth_factor * 0.5 * (current_days ** -0.5))
-        
-        daily_total_fade = daily_cycle_fade + daily_sei_fade
-        
-        if daily_total_fade <= 0:
+        # Fade after d more days = cycle * d + k * (sqrt(h0 + 24 d) - sqrt(h0)).
+        # With x = sqrt(h0 + 24 d) that is a quadratic in x, solved directly.
+        cycle = cycles_per_day * self.cycle_fade_base_pct * ((avg_dod / 100.0) ** 1.6)
+        k = self.sei_growth_factor
+        h0 = self.total_hours_active
+        target = remaining_fade + cycle * h0 / 24.0 + k * h0 ** 0.5
+        a = cycle / 24.0
+        if a <= 0 and k <= 0:
             return float('inf')
-
-        return remaining_fade / daily_total_fade
+        if a <= 0:
+            x = target / k
+        else:
+            x = (-k + (k * k + 4.0 * a * target) ** 0.5) / (2.0 * a)
+        return (x * x - h0) / 24.0
 
 
 if __name__ == "__main__":

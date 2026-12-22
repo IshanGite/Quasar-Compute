@@ -58,6 +58,7 @@ class SimulationConfig:
     n_jobs: int = 20
     job_power_range: tuple = (200.0, 800.0)   # W per job
     job_duration_range: tuple = (300.0, 3600.0)  # seconds per job
+    job_seed: int = 42                      # same seed, same job list
 
 
 class Simulation:
@@ -97,7 +98,7 @@ class Simulation:
 
         # Generate jobs
         import random
-        random.seed(42)
+        random.seed(self.config.job_seed)
         for i in range(self.config.n_jobs):
             power = random.uniform(*self.config.job_power_range)
             duration = random.uniform(*self.config.job_duration_range)
