@@ -9,7 +9,7 @@ setup(
     author="ShipItAndPray (orbital-compute), IshanGite (changes)",
     url="https://github.com/IshanGite/Quasar-Compute",
     packages=find_packages(),
-    python_requires=">=3.9",
+    python_requires=">=3.10",
     install_requires=[
         "sgp4>=2.22",
         "numpy>=1.24",
@@ -24,7 +24,6 @@ setup(
         "Development Status :: 3 - Alpha",
         "Intended Audience :: Science/Research",
         "License :: OSI Approved :: MIT License",
-        "Programming Language :: Python :: 3.9",
         "Topic :: Scientific/Engineering :: Astronomy",
         "Topic :: System :: Distributed Computing",
     ],

@@ -8,13 +8,12 @@ version = "0.3.0"
 description = "Simulate and schedule compute jobs across satellite constellations"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 keywords = ["satellite", "orbital", "compute", "scheduling", "space", "datacenter", "simulation", "LEO"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
